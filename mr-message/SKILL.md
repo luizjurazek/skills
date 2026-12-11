@@ -1,8 +1,9 @@
 ---
 name: mr-message
 description: >-
-  Gera a mensagem curta de merge request/branch do monorepo Nexus: link da tarefa
-  no Eureka, o que foi feito, o que testar e decisões tomadas. Use sempre que o
+  Gera a mensagem curta de merge request/branch (Nexus, MarketGenie ou outro
+  repositório GitLab): link da tarefa no Eureka, o que foi feito, o que testar e
+  decisões tomadas. Use sempre que o
   usuário pedir "mensagem de merge", "mensagem da MR", "descrição da MR/PR",
   "descreve a branch" ou colar um nome de branch como feat/99637-... pedindo o texto.
   Para o template longo de review com rastreabilidade de CA, use mr-description.
@@ -14,17 +15,27 @@ Texto enxuto para colar na MR do GitLab. Só quatro blocos, sem tabelas de rastr
 
 ## 1. Coletar
 
-Rode no repositório alvo (cwd `nexus/`):
+Rode no clone local do repositório alvo (cwd). Primeiro defina a base `<base>`:
+
+| Repositório (`git remote get-url origin`) | Base |
+|-------------------------------------------|------|
+| `copasul/nexus` (git.copasul.coop.br) | `origin/develop` |
+| `ia/market-genie` (gitlab.eurekalabs.com.br) | `origin/development` |
+
+- Se quem chamou (ex.: skill `open-pr`) passou a base, use essa.
+- Repositório fora da tabela: `origin/develop` se existir, senão `origin/development`; se não houver nenhuma ou houver as duas, pergunte. Nunca `master`/`main` por conta própria.
 
 ```bash
 git rev-parse --abbrev-ref HEAD
-git log --format='%h %s' $(git merge-base HEAD origin/develop)..HEAD
-git diff --stat $(git merge-base HEAD origin/develop)..HEAD | tail -30
+git log --format='%h %s' $(git merge-base HEAD <base>)..HEAD
+git diff --stat $(git merge-base HEAD <base>)..HEAD | tail -30
 git status --short
 ```
 
+Se a branch descrita não for a checada no cwd, troque `HEAD` por `origin/<branch>`.
+
 - **Número da tarefa:** o primeiro grupo de dígitos do nome da branch (`feat/99637-mds-...` → `99637`). Sempre da branch, nunca de commit, spec ou conversa. Se a branch não tiver número, pergunte; não invente.
-- **Base:** `origin/develop`, a menos que a branch esteja empilhada sobre outra story (commits de outra tarefa no log). Nesse caso descreva só o que está acima dela e trate a story de baixo como dependência (ver abaixo).
+- **Base:** `<base>` (tabela acima), a menos que a branch esteja empilhada sobre outra story (commits de outra tarefa no log). Nesse caso descreva só o que está acima dela e trate a story de baixo como dependência (ver abaixo).
 - **Dependências:** o usuário pode informar tarefas e/ou MRs de que esta depende (links ou números). Use exatamente o que ele passou. Se o log mostrar commits de outra tarefa e ele não informou o link, **pergunte** antes de escrever; nunca monte link de MR por conta própria, e para tarefa só monte o link do Eureka quando o número foi dado.
 - Working tree sujo: pergunte se aquelas mudanças entram na mensagem.
 - Se existir spec da tarefa (o usuário costuma indicar a pasta), leia só para extrair decisões e o roteiro de teste; não vire rastreabilidade de CA.
